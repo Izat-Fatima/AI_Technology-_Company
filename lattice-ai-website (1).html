@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lattice — Reasoning Infrastructure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0D10;
+    --surface:#14171B;
+    --surface-2:#1B1F24;
+    --brass:#C9A227;
+    --brass-dim:#8a7222;
+    --sage:#5B6B63;
+    --paper:#EDEAE2;
+    --paper-dim:#9a978d;
+    --line:#2a2e33;
+    --display: 'Archivo', sans-serif;
+    --body: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:var(--body);
+    font-weight:300;
+    overflow-x:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+
+  a{color:inherit;text-decoration:none;}
+  ::selection{background:var(--brass);color:var(--ink);}
+
+  .mono{font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;font-size:11px;color:var(--brass);}
+  .mono-dim{font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;font-size:11px;color:var(--paper-dim);}
+
+  :focus-visible{outline:2px solid var(--brass);outline-offset:3px;}
+
+  /* ---------- Nav ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 5vw;
+    background:linear-gradient(to bottom, rgba(11,13,16,0.85), transparent);
+    backdrop-filter:blur(2px);
+  }
+  .brand{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:0.02em;display:flex;align-items:center;gap:10px;}
+  .brand-mark{width:9px;height:9px;background:var(--brass);transform:rotate(45deg);}
+  nav{display:flex;gap:36px;}
+  nav a{font-family:var(--mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--paper-dim);transition:color .25s;position:relative;}
+  nav a:hover{color:var(--paper);}
+  .nav-cta{border:1px solid var(--line);padding:9px 18px;font-family:var(--mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--paper);transition:all .25s;}
+  .nav-cta:hover{border-color:var(--brass);color:var(--brass);}
+  @media(max-width:860px){ nav{display:none;} }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;
+    height:100svh;
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    padding:0 5vw 8vw;
+    overflow:hidden;
+    border-bottom:1px solid var(--line);
+  }
+  #lattice-canvas{position:absolute;inset:0;width:100%;height:100%;}
+  .hero-scrim{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(11,13,16,0.15) 0%, rgba(11,13,16,0.25) 55%, rgba(11,13,16,0.92) 100%);
+    pointer-events:none;
+  }
+  .hero-content{position:relative;z-index:2;max-width:980px;}
+  .hero-eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:22px;}
+  .hero-eyebrow .dot{width:6px;height:6px;background:var(--brass);border-radius:50%;animation:pulse 2.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
+  h1.hero-title{
+    font-family:var(--display);
+    font-weight:700;
+    font-size:clamp(42px, 7.2vw, 104px);
+    line-height:0.96;
+    letter-spacing:-0.02em;
+    color:var(--paper);
+  }
+  h1.hero-title em{font-style:normal;color:var(--brass);}
+  .hero-sub{
+    margin-top:26px;
+    max-width:520px;
+    font-size:17px;
+    line-height:1.6;
+    color:var(--paper-dim);
+    font-weight:300;
+  }
+  .hero-foot{
+    position:absolute;bottom:28px;left:5vw;right:5vw;
+    display:flex;justify-content:space-between;align-items:flex-end;z-index:2;
+    font-family:var(--mono);font-size:11px;color:var(--paper-dim);
+  }
+  .scroll-cue{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .scroll-cue .line{width:1px;height:34px;background:var(--line);position:relative;overflow:hidden;}
+  .scroll-cue .line::after{content:'';position:absolute;top:-100%;left:0;width:100%;height:100%;background:var(--brass);animation:runline 1.8s ease-in-out infinite;}
+  @keyframes runline{0%{top:-100%;}60%{top:100%;}100%{top:100%;}}
+
+  /* ---------- Section shell ---------- */
+  section{position:relative;padding:140px 5vw;border-bottom:1px solid var(--line);}
+  .section-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:70px;gap:40px;flex-wrap:wrap;}
+  .section-tag{font-family:var(--mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--brass);margin-bottom:18px;display:block;}
+  h2.section-title{font-family:var(--display);font-weight:600;font-size:clamp(30px,3.6vw,48px);letter-spacing:-0.01em;line-height:1.1;max-width:640px;}
+  .section-note{font-family:var(--mono);font-size:11px;color:var(--paper-dim);max-width:260px;line-height:1.7;text-align:right;}
+  @media(max-width:760px){ .section-note{text-align:left;} }
+
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .9s cubic-bezier(.2,.7,.2,1), transform .9s cubic-bezier(.2,.7,.2,1);}
+  .reveal.in{opacity:1;transform:translateY(0);}
+
+  /* ---------- Schematic / Story section ---------- */
+  .schema{display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;}
+  @media(max-width:900px){.schema{grid-template-columns:1fr;gap:50px;}}
+  .schema-copy p{font-size:16px;line-height:1.85;color:var(--paper-dim);font-weight:300;max-width:480px;margin-bottom:22px;}
+  .schema-copy strong{color:var(--paper);font-weight:500;}
+
+  .node-diagram{position:relative;aspect-ratio:1/1;border:1px solid var(--line);background:
+    linear-gradient(var(--line) 1px, transparent 1px) 0 0/ 20% 20%,
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0/ 20% 20%;
+    background-color:var(--surface);
+  }
+  .node-diagram svg{position:absolute;inset:0;width:100%;height:100%;}
+  .node-diagram .corner-label{position:absolute;font-family:var(--mono);font-size:10px;color:var(--paper-dim);letter-spacing:0.08em;}
+  .cl-tl{top:10px;left:10px;} .cl-br{bottom:10px;right:10px;text-align:right;}
+
+  /* ---------- Video-ish cinematic section ---------- */
+  .cinema{
+    position:relative;height:78vh;min-height:480px;
+    display:flex;align-items:flex-end;
+    padding:60px 5vw;
+    overflow:hidden;
+    border-bottom:1px solid var(--line);
+  }
+  .cinema-bg{position:absolute;inset:0;background:
+    radial-gradient(ellipse 70% 60% at 30% 20%, rgba(201,162,39,0.09), transparent 60%),
+    linear-gradient(160deg, #0B0D10 0%, #14171B 55%, #0B0D10 100%);
+  }
+  .cinema-grain{position:absolute;inset:0;opacity:.5;mix-blend-mode:overlay;
+    background-image:repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 3px);
+  }
+  .cinema-lines{position:absolute;inset:0;}
+  .cinema-content{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;width:100%;flex-wrap:wrap;gap:24px;}
+  .cinema-title{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.2vw,58px);max-width:640px;line-height:1.08;}
+  .play-badge{display:flex;align-items:center;gap:14px;font-family:var(--mono);font-size:11px;color:var(--paper-dim);text-transform:uppercase;letter-spacing:0.08em;}
+  .play-ring{width:52px;height:52px;border:1px solid var(--brass);border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;cursor:pointer;transition:transform .3s;}
+  .play-ring:hover{transform:scale(1.08);}
+  .play-ring::before{content:'';width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:11px solid var(--brass);margin-left:3px;}
+  .play-ring .ripple{position:absolute;inset:-1px;border:1px solid var(--brass);border-radius:50%;animation:ripple 2.6s ease-out infinite;}
+  @keyframes ripple{0%{transform:scale(1);opacity:.6;}100%{transform:scale(1.9);opacity:0;}}
+
+  /* ---------- Features ---------- */
+  .feature-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line);}
+  @media(max-width:900px){.feature-grid{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:560px){.feature-grid{grid-template-columns:1fr;}}
+  .feature{
+    border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    padding:42px 32px; min-height:230px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    transition:background .35s;
+    position:relative;
+  }
+  .feature:hover{background:var(--surface);}
+  .feature:hover .feat-idx{color:var(--brass);}
+  .feat-idx{font-family:var(--mono);font-size:11px;color:var(--paper-dim);transition:color .3s;}
+  .feat-title{font-family:var(--display);font-weight:600;font-size:19px;margin-top:24px;margin-bottom:10px;}
+  .feat-desc{font-size:14px;line-height:1.7;color:var(--paper-dim);font-weight:300;}
+
+  /* ---------- Interactive demo ---------- */
+  .demo-shell{
+    border:1px solid var(--line);background:var(--surface);
+    padding:0;overflow:hidden;
+  }
+  .demo-bar{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid var(--line);}
+  .demo-dots{display:flex;gap:6px;}
+  .demo-dots span{width:8px;height:8px;border-radius:50%;background:var(--line);}
+  .demo-body{padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:40px;}
+  @media(max-width:760px){.demo-body{grid-template-columns:1fr;}}
+  .demo-label{font-family:var(--mono);font-size:11px;color:var(--paper-dim);letter-spacing:0.08em;margin-bottom:14px;display:block;}
+  .demo-input{
+    width:100%;background:var(--ink);border:1px solid var(--line);color:var(--paper);
+    padding:16px;font-family:var(--body);font-size:14px;resize:none;min-height:110px;
+  }
+  .demo-input:focus{border-color:var(--brass);outline:none;}
+  .chip-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;}
+  .chip{font-family:var(--mono);font-size:10px;letter-spacing:0.06em;text-transform:uppercase;border:1px solid var(--line);padding:7px 12px;color:var(--paper-dim);cursor:pointer;transition:all .2s;background:none;}
+  .chip:hover{border-color:var(--brass);color:var(--brass);}
+  .run-btn{margin-top:18px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;background:var(--brass);color:var(--ink);border:none;padding:13px 22px;cursor:pointer;transition:opacity .2s;font-weight:500;}
+  .run-btn:hover{opacity:.85;}
+  .trace{font-family:var(--mono);font-size:12.5px;line-height:2;color:var(--paper-dim);min-height:180px;}
+  .trace .line{opacity:0;animation:typeIn .4s forwards;}
+  @keyframes typeIn{to{opacity:1;}}
+  .trace .k{color:var(--brass);}
+  .trace .cursor-blink{display:inline-block;width:6px;height:12px;background:var(--brass);animation:pulse 1s step-start infinite;vertical-align:middle;}
+
+  /* ---------- CTA ---------- */
+  .cta-section{
+    padding:180px 5vw;text-align:center;position:relative;
+    background:radial-gradient(ellipse 60% 70% at 50% 0%, rgba(201,162,39,0.07), transparent 65%);
+  }
+  .cta-section .section-tag{display:block;text-align:center;}
+  .cta-title{font-family:var(--display);font-weight:700;font-size:clamp(34px,5.4vw,72px);letter-spacing:-0.02em;max-width:820px;margin:0 auto 40px;line-height:1.05;}
+  .cta-title em{font-style:normal;color:var(--brass);}
+  .cta-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+  .btn-primary{background:var(--brass);color:var(--ink);font-family:var(--mono);font-size:12px;letter-spacing:0.08em;text-transform:uppercase;padding:17px 32px;font-weight:500;transition:transform .25s;}
+  .btn-primary:hover{transform:translateY(-2px);}
+  .btn-ghost{border:1px solid var(--line);color:var(--paper);font-family:var(--mono);font-size:12px;letter-spacing:0.08em;text-transform:uppercase;padding:17px 32px;transition:border-color .25s;}
+  .btn-ghost:hover{border-color:var(--brass);}
+
+  /* ---------- Footer ---------- */
+  footer{padding:50px 5vw;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:20px;}
+  footer .mono-dim{font-size:10.5px;}
+  .foot-links{display:flex;gap:28px;}
+  .foot-links a{font-family:var(--mono);font-size:11px;color:var(--paper-dim);transition:color .2s;background:none;border:none;cursor:pointer;padding:0;}
+  .foot-links a:hover{color:var(--brass);}
+
+  /* ---------- Mobile menu ---------- */
+  .menu-btn{
+    display:none;flex-direction:column;justify-content:center;gap:5px;
+    width:34px;height:34px;background:none;border:none;cursor:pointer;padding:0;z-index:210;
+  }
+  .menu-btn span{display:block;width:100%;height:1px;background:var(--paper);transition:transform .3s ease, opacity .3s ease;}
+  .menu-btn[aria-expanded="true"] span:nth-child(1){transform:translateY(6px) rotate(45deg);}
+  .menu-btn[aria-expanded="true"] span:nth-child(2){opacity:0;}
+  .menu-btn[aria-expanded="true"] span:nth-child(3){transform:translateY(-6px) rotate(-45deg);}
+  @media(max-width:860px){ .menu-btn{display:flex;} }
+
+  .mobile-panel{
+    position:fixed;inset:0;z-index:200;
+    background:var(--ink);
+    display:flex;flex-direction:column;justify-content:center;gap:34px;padding:0 8vw;
+    opacity:0;visibility:hidden;transform:translateY(-8px);
+    transition:opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
+  }
+  .mobile-panel.open{opacity:1;visibility:visible;transform:translateY(0);transition:opacity .35s ease, transform .35s ease;}
+  .mobile-panel a{font-family:var(--display);font-weight:600;font-size:32px;color:var(--paper);}
+  .mobile-panel a:hover{color:var(--brass);}
+  .mobile-panel .mp-cta{margin-top:10px;align-self:flex-start;border:1px solid var(--line);padding:14px 24px;font-family:var(--mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;}
+  .mobile-panel .mp-foot{position:absolute;bottom:34px;left:8vw;right:8vw;font-family:var(--mono);font-size:10.5px;color:var(--paper-dim);}
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;z-index:300;
+    background:rgba(11,13,16,0.82);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;visibility:hidden;transition:opacity .3s ease, visibility 0s linear .3s;
+  }
+  .modal-overlay.open{opacity:1;visibility:visible;transition:opacity .3s ease;}
+  .modal-box{
+    width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);
+    padding:38px;position:relative;
+    transform:translateY(14px);transition:transform .35s cubic-bezier(.2,.7,.2,1);
+  }
+  .modal-overlay.open .modal-box{transform:translateY(0);}
+  .modal-close{position:absolute;top:18px;right:18px;background:none;border:none;color:var(--paper-dim);font-family:var(--mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;cursor:pointer;padding:6px;}
+  .modal-close:hover{color:var(--brass);}
+  .modal-box h3{font-family:var(--display);font-weight:600;font-size:24px;margin-bottom:8px;padding-right:40px;}
+  .modal-box .modal-sub{font-size:13.5px;color:var(--paper-dim);line-height:1.6;margin-bottom:28px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:0.08em;text-transform:uppercase;color:var(--paper-dim);margin-bottom:8px;}
+  .field input, .field textarea{
+    width:100%;background:var(--ink);border:1px solid var(--line);color:var(--paper);
+    padding:12px 14px;font-family:var(--body);font-size:14px;
+  }
+  .field textarea{resize:none;min-height:80px;}
+  .field input:focus, .field textarea:focus{border-color:var(--brass);outline:none;}
+  .modal-submit{
+    width:100%;margin-top:6px;font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:0.08em;
+    background:var(--brass);color:var(--ink);border:none;padding:14px 20px;cursor:pointer;font-weight:500;transition:opacity .2s;
+  }
+  .modal-submit:hover{opacity:.85;}
+  .modal-success{display:none;text-align:center;padding:14px 0 4px;}
+  .modal-success.show{display:block;}
+  .modal-success .check{width:44px;height:44px;border:1px solid var(--brass);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;color:var(--brass);font-size:18px;}
+  .modal-success h4{font-family:var(--display);font-weight:600;font-size:19px;margin-bottom:8px;}
+  .modal-success p{font-size:13.5px;color:var(--paper-dim);line-height:1.6;}
+  .modal-form.hide{display:none;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="brand-mark"></span>LATTICE</div>
+  <nav>
+    <a href="#system">System</a>
+    <a href="#story">Approach</a>
+    <a href="#capabilities">Capabilities</a>
+    <a href="#demo">Console</a>
+  </nav>
+  <a class="nav-cta" href="#cta" data-open-modal="access">Request Access</a>
+  <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mobile-panel" aria-label="Open menu">
+    <span></span><span></span><span></span>
+  </button>
+</header>
+
+<div class="mobile-panel" id="mobile-panel">
+  <a href="#system" data-mp-link>System</a>
+  <a href="#story" data-mp-link>Approach</a>
+  <a href="#capabilities" data-mp-link>Capabilities</a>
+  <a href="#demo" data-mp-link>Console</a>
+  <a class="mp-cta" href="#cta" data-open-modal="access" data-mp-link>Request Access</a>
+  <div class="mp-foot">COORD 51.5N / 0.1W — LATTICE NODE</div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <canvas id="lattice-canvas"></canvas>
+  <div class="hero-scrim"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <span class="dot"></span>
+      <span class="mono">Reasoning Infrastructure — Est. Node 001</span>
+    </div>
+    <h1 class="hero-title">Systems that<br>show their <em>work.</em></h1>
+    <p class="hero-sub">Lattice builds reasoning infrastructure for teams who need to trust every decision a model makes — not just the output, but the path it took to get there.</p>
+  </div>
+  <div class="hero-foot">
+    <span>COORD 51.5N / 0.1W — LATTICE NODE</span>
+    <div class="scroll-cue"><span>SCROLL</span><span class="line"></span></div>
+    <span>REV. 2026.08</span>
+  </div>
+</div>
+
+<!-- SYSTEM / STORY -->
+<section id="system">
+  <div class="section-head reveal">
+    <div>
+      <span class="section-tag">Section A1 — The Problem</span>
+      <h2 class="section-title">Most AI answers arrive with no trail behind them.</h2>
+    </div>
+    <div class="section-note">A confident output is not the same thing as a correct one. We build for the gap between the two.</div>
+  </div>
+
+  <div class="schema">
+    <div class="schema-copy reveal">
+      <p>Teams adopting AI for consequential work — underwriting, diagnostics, compliance, engineering review — run into the same wall: the model gives an answer, but nobody downstream can inspect <strong>how</strong> it got there.</p>
+      <p>Lattice is a reasoning layer, not a chatbot. Every inference produces a traceable graph of intermediate steps, each one weighted, checkable, and revisable by a human before it becomes a decision.</p>
+      <p>We call this a <strong>lattice</strong> because reasoning isn't a straight line — it's a structure of interlocking claims, each one holding up the next.</p>
+    </div>
+    <div class="node-diagram reveal">
+      <div class="corner-label cl-tl">FIG. 01<br>NODE TOPOLOGY</div>
+      <div class="corner-label cl-br">12 NODES<br>18 EDGES</div>
+      <svg viewBox="0 0 400 400" id="node-svg"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- CINEMATIC / VIDEO SECTION -->
+<section id="story" style="padding:0;">
+  <div class="cinema">
+    <div class="cinema-bg"></div>
+    <div class="cinema-grain"></div>
+    <svg class="cinema-lines" width="100%" height="100%"></svg>
+    <div class="cinema-content">
+      <div>
+        <span class="section-tag reveal">Section B1 — Inside The System</span>
+        <h3 class="cinema-title reveal">Three years of failed audits<br>taught us what transparency<br>actually requires.</h3>
+      </div>
+      <button class="play-badge reveal" id="watch-walkthrough" style="background:none;border:none;cursor:pointer;text-align:left;">
+        <div class="play-ring"><span class="ripple"></span></div>
+        <span>Watch the walkthrough<br>04:12</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- CAPABILITIES -->
+<section id="capabilities">
+  <div class="section-head reveal">
+    <div>
+      <span class="section-tag">Section C1 — Capabilities</span>
+      <h2 class="section-title">Four primitives. Every product we ship is built from them.</h2>
+    </div>
+    <div class="section-note">Composable, not bundled. Use one node or all four, depending on what the decision requires.</div>
+  </div>
+
+  <div class="feature-grid reveal">
+    <div class="feature">
+      <span class="feat-idx">NODE / TRACE</span>
+      <div><div class="feat-title">Reasoning Traces</div><p class="feat-desc">Every conclusion ships with its full inference chain — inspectable, exportable, and attachable to an audit log.</p></div>
+    </div>
+    <div class="feature">
+      <span class="feat-idx">NODE / WEIGHT</span>
+      <div><div class="feat-title">Confidence Weighting</div><p class="feat-desc">Each claim in the lattice carries a calibrated confidence score, so low-certainty branches get flagged before they reach a decision.</p></div>
+    </div>
+    <div class="feature">
+      <span class="feat-idx">NODE / REVISE</span>
+      <div><div class="feat-title">Human Revision</div><p class="feat-desc">Domain experts can edit a single node in the graph and re-run downstream reasoning — without retraining anything.</p></div>
+    </div>
+    <div class="feature">
+      <span class="feat-idx">NODE / ROUTE</span>
+      <div><div class="feat-title">Model Routing</div><p class="feat-desc">Different branches of a reasoning graph can be handled by different underlying models, matched to task difficulty.</p></div>
+    </div>
+    <div class="feature">
+      <span class="feat-idx">NODE / AUDIT</span>
+      <div><div class="feat-title">Immutable Audit Log</div><p class="feat-desc">Every version of every trace is retained, timestamped, and cryptographically signed for regulated environments.</p></div>
+    </div>
+    <div class="feature">
+      <span class="feat-idx">NODE / DEPLOY</span>
+      <div><div class="feat-title">Edge & On-Prem</div><p class="feat-desc">Run the full reasoning stack inside your own infrastructure when data cannot leave the building.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- INTERACTIVE DEMO -->
+<section id="demo">
+  <div class="section-head reveal">
+    <div>
+      <span class="section-tag">Section D1 — Live Console</span>
+      <h2 class="section-title">Give it a claim. Watch it build the lattice.</h2>
+    </div>
+    <div class="section-note">This is a simplified simulation of trace output for demonstration purposes.</div>
+  </div>
+
+  <div class="demo-shell reveal">
+    <div class="demo-bar">
+      <div class="demo-dots"><span></span><span></span><span></span></div>
+      <span class="mono-dim">lattice://console — session 0x0F2A</span>
+    </div>
+    <div class="demo-body">
+      <div>
+        <span class="demo-label">Input Claim</span>
+        <textarea class="demo-input" id="demo-input" placeholder="e.g. Approve this loan application">Should we approve this claim for reimbursement?</textarea>
+        <div class="chip-row">
+          <button class="chip" data-fill="Should we approve this claim for reimbursement?">Insurance</button>
+          <button class="chip" data-fill="Is this contract clause enforceable in this jurisdiction?">Legal</button>
+          <button class="chip" data-fill="Does this scan show signs consistent with the reported symptoms?">Diagnostic</button>
+        </div>
+        <button class="run-btn" id="run-btn">Run Reasoning Trace →</button>
+      </div>
+      <div>
+        <span class="demo-label">Trace Output</span>
+        <div class="trace" id="trace-output"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="cta" style="border-bottom:none;">
+  <span class="section-tag reveal">Section E1 — Get Started</span>
+  <h2 class="cta-title reveal">Decisions your team can<br><em>stand behind.</em></h2>
+  <div class="cta-btns reveal">
+    <a class="btn-primary" href="#cta" data-open-modal="access">Request Access</a>
+    <a class="btn-ghost" href="#cta" data-open-modal="engineering">Talk to Engineering</a>
+  </div>
+</section>
+
+<footer>
+  <span class="mono-dim">© 2026 LATTICE REASONING SYSTEMS — ALL NODES RESERVED</span>
+  <div class="foot-links">
+    <a href="#capabilities" data-scroll-highlight="audit">Security</a>
+    <a href="#capabilities">Documentation</a>
+    <a href="#" id="status-link">Status</a>
+    <a href="#cta" data-open-modal="access">Contact</a>
+  </div>
+</footer>
+
+<!-- REQUEST ACCESS / CONTACT MODAL -->
+<div class="modal-overlay" id="access-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-box">
+    <button class="modal-close" data-close-modal aria-label="Close">Close ✕</button>
+    <form class="modal-form" id="access-form">
+      <h3 id="modal-title">Request access</h3>
+      <p class="modal-sub" id="modal-sub-text">Tell us about your team. We'll follow up with next steps for a pilot.</p>
+      <div class="field">
+        <label for="mf-name">Name</label>
+        <input id="mf-name" name="name" type="text" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="mf-email">Work email</label>
+        <input id="mf-email" name="email" type="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="mf-org">Organization</label>
+        <input id="mf-org" name="org" type="text" required autocomplete="organization">
+      </div>
+      <div class="field">
+        <label for="mf-msg">What are you building?</label>
+        <textarea id="mf-msg" name="message" placeholder="e.g. Claims review, contract analysis, diagnostic support…"></textarea>
+      </div>
+      <button type="submit" class="modal-submit">Submit request</button>
+    </form>
+    <div class="modal-success" id="modal-success">
+      <div class="check">✓</div>
+      <h4>Request received</h4>
+      <p>A member of the Lattice team will reach out within one business day. In the meantime, feel free to explore the live console above.</p>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS MODAL -->
+<div class="modal-overlay" id="status-modal" role="dialog" aria-modal="true" aria-labelledby="status-title">
+  <div class="modal-box">
+    <button class="modal-close" data-close-modal aria-label="Close">Close ✕</button>
+    <h3 id="status-title">System status</h3>
+    <p class="modal-sub">Live node health, updated continuously.</p>
+    <div style="display:flex;flex-direction:column;gap:14px;font-family:var(--mono);font-size:12px;">
+      <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;"><span>Reasoning API</span><span style="color:#7c9a7a;">● Operational</span></div>
+      <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;"><span>Trace Storage</span><span style="color:#7c9a7a;">● Operational</span></div>
+      <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;"><span>Audit Log Signing</span><span style="color:#7c9a7a;">● Operational</span></div>
+      <div style="display:flex;justify-content:space-between;"><span>Console</span><span style="color:#7c9a7a;">● Operational</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== Neural Lattice Hero Canvas ===================== */
+(function(){
+  const canvas = document.getElementById('lattice-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, DPR;
+  let nodes = [];
+  let mouse = {x:-9999, y:-9999};
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    initNodes();
+  }
+
+  function initNodes(){
+    const count = Math.max(28, Math.floor((W*H)/34000));
+    nodes = [];
+    for(let i=0;i<count;i++){
+      nodes.push({
+        x: Math.random()*W,
+        y: Math.random()*H,
+        vx: (Math.random()-0.5)*0.15,
+        vy: (Math.random()-0.5)*0.15,
+        r: Math.random()*1.6+1
+      });
+    }
+  }
+
+  function step(){
+    ctx.clearRect(0,0,W,H);
+    const maxDist = Math.min(160, W*0.14);
+
+    for(const n of nodes){
+      n.x += n.vx; n.y += n.vy;
+      if(n.x < 0 || n.x > W) n.vx *= -1;
+      if(n.y < 0 || n.y > H) n.vy *= -1;
+
+      const dx = mouse.x - n.x, dy = mouse.y - n.y;
+      const distToMouse = Math.sqrt(dx*dx+dy*dy);
+      if(distToMouse < 160){
+        n.x -= dx*0.0018; n.y -= dy*0.0018;
+      }
+    }
+
+    for(let i=0;i<nodes.length;i++){
+      for(let j=i+1;j<nodes.length;j++){
+        const a = nodes[i], b = nodes[j];
+        const dx = a.x-b.x, dy=a.y-b.y;
+        const dist = Math.sqrt(dx*dx+dy*dy);
+        if(dist < maxDist){
+          const alpha = (1 - dist/maxDist) * 0.35;
+          ctx.strokeStyle = `rgba(201,162,39,${alpha})`;
+          ctx.lineWidth = 0.6;
+          ctx.beginPath();
+          ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    for(const n of nodes){
+      const dm = Math.sqrt((mouse.x-n.x)**2 + (mouse.y-n.y)**2);
+      const near = dm < 160;
+      ctx.fillStyle = near ? 'rgba(237,234,226,0.9)' : 'rgba(237,234,226,0.35)';
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    if(!reduceMotion) requestAnimationFrame(step);
+  }
+
+  window.addEventListener('resize', resize);
+  canvas.parentElement.addEventListener('mousemove', e=>{
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+  });
+  canvas.parentElement.addEventListener('mouseleave', ()=>{ mouse.x=-9999; mouse.y=-9999; });
+
+  resize();
+  step();
+  if(reduceMotion){
+    // draw one static frame
+    step();
+  }
+})();
+
+/* ===================== Node topology diagram (schematic) ===================== */
+(function(){
+  const svg = document.getElementById('node-svg');
+  const W=400,H=400;
+  const pts = [
+    [70,60],[220,40],[340,90],[60,190],[200,180],[330,210],
+    [110,320],[250,300],[350,340],[40,330],[180,350],[300,80]
+  ];
+  const edges = [[0,1],[1,2],[0,3],[1,4],[2,5],[3,4],[4,5],[3,6],[4,7],[5,8],[6,7],[7,8],[6,9],[7,10],[8,2],[1,11],[11,2],[10,9]];
+  let svgHTML = '';
+  edges.forEach(([a,b])=>{
+    const [x1,y1]=pts[a], [x2,y2]=pts[b];
+    svgHTML += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2a2e33" stroke-width="1"/>`;
+  });
+  pts.forEach((p,i)=>{
+    const isBrass = i % 3 === 0;
+    svgHTML += `<circle cx="${p[0]}" cy="${p[1]}" r="${isBrass?4.5:3}" fill="${isBrass?'#C9A227':'#5B6B63'}" />`;
+  });
+  svg.innerHTML = svgHTML;
+})();
+
+/* ===================== Scroll reveal ===================== */
+(function(){
+  const els = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+    });
+  },{threshold:0.15});
+  els.forEach(el=>io.observe(el));
+})();
+
+/* ===================== Cinema section faint lines ===================== */
+(function(){
+  const svg = document.querySelector('.cinema-lines');
+  if(!svg) return;
+  let html='';
+  for(let i=0;i<6;i++){
+    const y = 40 + i*70;
+    html += `<line x1="0" y1="${y}" x2="100%" y2="${y}" stroke="rgba(237,234,226,0.03)" stroke-width="1"/>`;
+  }
+  svg.innerHTML = html;
+})();
+
+/* ===================== Interactive reasoning-trace demo ===================== */
+(function(){
+  const input = document.getElementById('demo-input');
+  const runBtn = document.getElementById('run-btn');
+  const out = document.getElementById('trace-output');
+  const chips = document.querySelectorAll('.chip');
+
+  chips.forEach(c=>{
+    c.addEventListener('click', ()=>{ input.value = c.dataset.fill; input.focus(); });
+  });
+
+  function buildTrace(claim){
+    const short = claim.length > 46 ? claim.slice(0,46)+'…' : claim;
+    return [
+      { k:'PARSE', v:`decomposing claim → "${short}"` },
+      { k:'RETRIEVE', v:'gathering 4 supporting context nodes' },
+      { k:'WEIGH', v:'node_03 confidence: 0.81 · node_07 confidence: 0.64' },
+      { k:'FLAG', v:'node_07 below threshold — routed for human review' },
+      { k:'COMPOSE', v:'assembling lattice from 6 nodes, 9 edges' },
+      { k:'OUTPUT', v:'trace ready — 1 node awaiting revision' },
+    ];
+  }
+
+  function render(claim){
+    out.innerHTML = '';
+    const rows = buildTrace(claim);
+    rows.forEach((row, i)=>{
+      const div = document.createElement('div');
+      div.className = 'line';
+      div.style.animationDelay = (i*0.22)+'s';
+      div.innerHTML = `<span class="k">[${row.k}]</span> ${row.v}`;
+      out.appendChild(div);
+    });
+    const cursor = document.createElement('div');
+    cursor.className='line';
+    cursor.style.animationDelay = (rows.length*0.22)+'s';
+    cursor.innerHTML = `<span class="cursor-blink"></span>`;
+    out.appendChild(cursor);
+  }
+
+  runBtn.addEventListener('click', ()=>{
+    const claim = input.value.trim() || 'Should we approve this claim for reimbursement?';
+    runBtn.disabled = true;
+    runBtn.style.opacity = '0.6';
+    render(claim);
+    setTimeout(()=>{ runBtn.disabled=false; runBtn.style.opacity='1'; }, 1800);
+  });
+
+  // run once on load for an immediate demonstration
+  window.addEventListener('load', ()=> render(input.value));
+})();
+
+/* ===================== Mobile menu ===================== */
+(function(){
+  const btn = document.getElementById('menu-btn');
+  const panel = document.getElementById('mobile-panel');
+  if(!btn || !panel) return;
+
+  function open(){
+    panel.classList.add('open');
+    btn.setAttribute('aria-expanded','true');
+    document.body.style.overflow = 'hidden';
+  }
+  function close(){
+    panel.classList.remove('open');
+    btn.setAttribute('aria-expanded','false');
+    document.body.style.overflow = '';
+  }
+  btn.addEventListener('click', ()=>{
+    panel.classList.contains('open') ? close() : open();
+  });
+  panel.querySelectorAll('[data-mp-link]').forEach(a=>{
+    a.addEventListener('click', ()=> close());
+  });
+  document.addEventListener('keydown', e=>{
+    if(e.key === 'Escape' && panel.classList.contains('open')) close();
+  });
+})();
+
+/* ===================== Modal system (Request Access / Status) ===================== */
+(function(){
+  const accessModal = document.getElementById('access-modal');
+  const statusModal = document.getElementById('status-modal');
+  const form = document.getElementById('access-form');
+  const success = document.getElementById('modal-success');
+  const subText = document.getElementById('modal-sub-text');
+  let lastFocused = null;
+
+  const copy = {
+    access: 'Tell us about your team. We\'ll follow up with next steps for a pilot.',
+    engineering: 'Tell us what you\'re building and an engineer will reach out to talk through architecture and integration.'
+  };
+
+  function openModal(modal, variant){
+    if(variant && subText) subText.textContent = copy[variant] || copy.access;
+    if(form){ form.classList.remove('hide'); form.reset(); }
+    if(success) success.classList.remove('show');
+    lastFocused = document.activeElement;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    const firstField = modal.querySelector('input, textarea, button.modal-close');
+    if(firstField) firstField.focus();
+  }
+  function closeModal(modal){
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+    if(lastFocused) lastFocused.focus();
+  }
+
+  document.querySelectorAll('[data-open-modal]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      e.preventDefault();
+      openModal(accessModal, el.dataset.openModal);
+    });
+  });
+  document.getElementById('status-link').addEventListener('click', (e)=>{
+    e.preventDefault();
+    openModal(statusModal);
+  });
+
+  [accessModal, statusModal].forEach(modal=>{
+    modal.querySelectorAll('[data-close-modal]').forEach(btn=>{
+      btn.addEventListener('click', ()=> closeModal(modal));
+    });
+    modal.addEventListener('click', (e)=>{
+      if(e.target === modal) closeModal(modal);
+    });
+  });
+
+  document.addEventListener('keydown', e=>{
+    if(e.key !== 'Escape') return;
+    [accessModal, statusModal].forEach(modal=>{
+      if(modal.classList.contains('open')) closeModal(modal);
+    });
+  });
+
+  if(form){
+    form.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const submitBtn = form.querySelector('.modal-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting…';
+      setTimeout(()=>{
+        form.classList.add('hide');
+        success.classList.add('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit request';
+      }, 700);
+    });
+  }
+})();
+
+/* ===================== Watch-the-walkthrough control ===================== */
+(function(){
+  const btn = document.getElementById('watch-walkthrough');
+  if(!btn) return;
+  btn.addEventListener('click', ()=>{
+    document.getElementById('demo').scrollIntoView({behavior:'smooth', block:'start'});
+    const input = document.getElementById('demo-input');
+    if(input) setTimeout(()=> input.focus(), 500);
+  });
+})();
+</script>
+
+</body>
+</html>
